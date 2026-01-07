@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Booking App</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4">
+  <a class="navbar-brand" href="#">Movie Booking</a>
+  <div class="collapse navbar-collapse">
+    <ul class="navbar-nav">
+      <li class="nav-item"><a class="nav-link active" href="#addBooking">Add Booking</a></li>
+      <li class="nav-item"><a class="nav-link" href="#allBookings">View Bookings</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="container mt-4">
+
+  <!-- Add Booking Form -->
+  <section id="addBooking">
+    <h3>Add Booking</h3>
+    <form id="bookingForm" class="row g-3">
+      <div class="col-md-4">
+        <input type="text" id="name" class="form-control" placeholder="Enter Name" required>
+      </div>
+      <div class="col-md-4">
+        <input type="number" id="seat" class="form-control" placeholder="Seat Number" required>
+      </div>
+      <div class="col-md-4">
+        <input type="date" id="date" class="form-control" required>
+      </div>
+      <div class="col-12">
+        <button class="btn btn-success" type="submit">Book Seat</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Search Filter -->
+  <section id="search" class="mt-5">
+    <h3>Search Booking</h3>
+    <input type="text" id="searchInput" class="form-control" placeholder="Search by Name">
+  </section>
+
+  <!-- Booking List -->
+  <section id="allBookings" class="mt-4">
+    <h3>All Bookings</h3>
+    <table class="table table-striped">
+      <thead class="table-dark">
+        <tr>
+          <th>Name</th>
+          <th>Seat</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="bookingList"></tbody>
+    </table>
+  </section>
+
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  const BASE_URL = "https://crudcrud.com/api/0a45495ec368435b8251a795babe7d5b/bookings";
+
+  // Fetch and show bookings
+  async function loadBookings(filter = "") {
+    try {
+      const res = await fetch(BASE_URL);
+      const data = await res.json();
+
+      const filtered = data.filter(item =>
+         item.name.toLowerCase().includes(filter.toLowerCase())
+      );
+
+      const bookingList = document.getElementById("bookingList");
+      bookingList.innerHTML = "";
+
+      filtered.forEach(booking => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${booking.name}</td>
+          <td>${booking.seat}</td>
+          <td>${booking.date}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteBooking('${booking._id}')">Delete</button></td>
+        `;
+        bookingList.appendChild(tr);
+      });
+    } catch (err) {
+      console.error("Error loading bookings:", err);
+    }
+  }
+
+  // Create a booking
+  async function createBooking(e) {
+    e.preventDefault();
+
+    const name = document.getElementById("name").value.trim();
+    const seat = document.getElementById("seat").value.trim();
+    const date = document.getElementById("date").value;
+
+    if (!name || !seat || !date) return;
+
+    const booking = { name, seat, date };
+
+    try {
+      await fetch(BASE_URL, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(booking)
+      });
+      document.getElementById("bookingForm").reset();
+      loadBookings();
+    } catch (err) {
+      console.error("Error creating booking:", err);
+    }
+  }
+
+  // Delete booking
+  async function deleteBooking(id) {
+    try {
+      await fetch(`${BASE_URL}/${id}`, { method: "DELETE" });
+      loadBookings();
+    } catch (err) {
+      console.error("Error deleting booking:", err);
+    }
+  }
+
+  // Search input
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    loadBookings(e.target.value);
+  });
+
+  // Event Listeners
+  document.getElementById("bookingForm").addEventListener("submit", createBooking);
+
+  // Initial load
+  loadBookings();
+</script>
+
+</body>
+</html>
